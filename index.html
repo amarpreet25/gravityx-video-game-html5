@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#7dd3fc" />
+  <title>GravityX</title>
+  <!-- YouTube Playables SDK MUST load before game scripts -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="GravityX game canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="pill score-pill" aria-label="Score">
+          <span class="pill-value" id="hudScore">0</span>
+        </div>
+        <div class="pill combo-pill hidden" id="hudCombo" aria-label="Combo multiplier">
+          <span id="hudComboText">x2</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="zone-badge hidden" id="zoneBadge"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="pill star-pill" aria-label="Stars">
+          <svg class="icon-star" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.2l2.9 5.88 6.49.94-4.7 4.58 1.11 6.46L12 17.01l-5.8 3.05 1.11-6.46-4.7-4.58 6.49-.94L12 2.2z" />
+          </svg>
+          <span class="pill-value" id="hudStars">0</span>
+        </div>
+        <button id="btnPause" class="icon-btn" type="button" aria-label="Pause game">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="5" width="4.5" height="14" rx="2" />
+            <rect x="13.5" y="5" width="4.5" height="14" rx="2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Subtle One-Tap Hint during first 2 seconds of a run -->
+    <div id="tapHint" class="tap-hint hidden" aria-hidden="true">
+      <div class="tap-chip">TAP / SPACE TO FLIP</div>
+    </div>
+
+    <!-- Title / Start Overlay (transparent so live cute world plays behind!) -->
+    <div id="screenTitle" class="overlay overlay-title">
+      <div class="title-topbar">
+        <div class="pill star-pill" aria-label="Total stars">
+          <svg class="icon-star" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.2l2.9 5.88 6.49.94-4.7 4.58 1.11 6.46L12 17.01l-5.8 3.05 1.11-6.46-4.7-4.58 6.49-.94L12 2.2z" />
+          </svg>
+          <span class="pill-value" id="titleStars">0</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="btnSettings" class="icon-btn" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19.4 13a7.9 7.9 0 00.1-1 7.9 7.9 0 00-.1-1l2.1-1.6a.5.5 0 00.1-.6l-2-3.5a.5.5 0 00-.6-.2l-2.5 1a7.4 7.4 0 00-1.7-1l-.4-2.6a.5.5 0 00-.5-.4h-4a.5.5 0 00-.5.4l-.4 2.6a7.4 7.4 0 00-1.7 1l-2.5-1a.5.5 0 00-.6.2l-2 3.5a.5.5 0 00.1.6L4.6 11a7.9 7.9 0 00-.1 1c0 .3 0 .7.1 1l-2.1 1.6a.5.5 0 00-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 00-.1-.6L19.4 13zM12 15.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="title-center">
+        <div class="logo-wrap" aria-label="GravityX">
+          <h1 class="logo-text">
+            <span class="logo-gravity">Gravity</span><span class="logo-x">X</span>
+          </h1>
+          <div class="best-chip" id="titleBestChip">
+            <span>BEST</span>
+            <strong id="titleBest">0</strong>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btnPlay" class="btn btn-primary btn-play" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 5.2v13.6a1 1 0 001.5.86l11.2-6.8a1 1 0 000-1.72L8.5 4.34A1 1 0 007 5.2z" />
+            </svg>
+            <span>PLAY</span>
+          </button>
+          <button id="btnSkins" class="btn btn-secondary btn-skins" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a7 7 0 00-7 7v4.5a3.5 3.5 0 003.5 3.5h7a3.5 3.5 0 003.5-3.5V10a7 7 0 00-7-7zm-2.5 8.5a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm5 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" />
+            </svg>
+            <span>SKINS</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="title-footer">
+        <span class="mini-hint">Tap / Click / Space to Flip Gravity</span>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="screenPause" class="overlay overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="modal-card pause-card">
+        <h2 id="pauseTitle" class="modal-title">PAUSED</h2>
+        <div class="pause-stats">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <strong class="stat-num" id="pauseScore">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST</span>
+            <strong class="stat-num" id="pauseBest">0</strong>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btnResume" class="btn btn-primary" type="button">RESUME</button>
+          <button id="btnPauseRestart" class="btn btn-secondary" type="button">RESTART</button>
+          <button id="btnPauseHome" class="btn btn-ghost" type="button">HOME</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="screenGameOver" class="overlay overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+      <div class="modal-card gameover-card">
+        <div class="new-best-ribbon hidden" id="newBestBadge">NEW BEST!</div>
+        <h2 id="gameOverTitle" class="modal-title">BONK!</h2>
+
+        <div class="go-score-wrap">
+          <span class="stat-label">SCORE</span>
+          <div class="go-score" id="goScore">0</div>
+        </div>
+
+        <div class="go-stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">BEST</span>
+            <strong class="stat-num" id="goBest">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">STARS</span>
+            <strong class="stat-num star-text" id="goStars">+0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">CLOSE!</span>
+            <strong class="stat-num combo-text" id="goNearMiss">0</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions go-actions">
+          <button id="btnRetry" class="btn btn-primary btn-retry" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M17.65 6.35A8 8 0 1019.9 13h-2.1A6 6 0 1112 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+            </svg>
+            <span>PLAY AGAIN</span>
+          </button>
+          <div class="go-sub-actions">
+            <button id="btnGoSkins" class="btn btn-secondary" type="button">SKINS</button>
+            <button id="btnGoHome" class="btn btn-ghost" type="button">HOME</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skins Modal -->
+    <div id="screenSkins" class="overlay overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="skinsTitle">
+      <div class="modal-card skins-card">
+        <div class="modal-header">
+          <h2 id="skinsTitle" class="modal-title">CUTIE SKINS</h2>
+          <div class="pill star-pill" aria-label="Available stars">
+            <svg class="icon-star" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2l2.9 5.88 6.49.94-4.7 4.58 1.11 6.46L12 17.01l-5.8 3.05 1.11-6.46-4.7-4.58 6.49-.94L12 2.2z" />
+            </svg>
+            <span class="pill-value" id="skinsStars">0</span>
+          </div>
+          <button id="btnSkinsClose" class="icon-btn icon-btn-sm" type="button" aria-label="Close skins">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.5 6.5l11 11m0-11l-11 11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div id="skinsGrid" class="skins-grid"></div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="screenSettings" class="overlay overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-card settings-card">
+        <div class="modal-header">
+          <h2 id="settingsTitle" class="modal-title">SETTINGS</h2>
+          <button id="btnSettingsClose" class="icon-btn icon-btn-sm" type="button" aria-label="Close settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.5 6.5l11 11m0-11l-11 11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-group">
+            <div class="setting-row">
+              <span class="setting-label">Music</span>
+              <button id="toggleBgm" class="toggle-btn" type="button" role="switch" aria-checked="true">
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
+            <input id="sliderBgm" class="volume-slider" type="range" min="0" max="100" step="5" value="72" aria-label="Music volume" />
+          </div>
+          <div class="setting-group">
+            <div class="setting-row">
+              <span class="setting-label">Sound FX</span>
+              <button id="toggleSfx" class="toggle-btn" type="button" role="switch" aria-checked="true">
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
+            <input id="sliderSfx" class="volume-slider" type="range" min="0" max="100" step="5" value="85" aria-label="Sound effects volume" />
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Haptics</span>
+            <button id="toggleHaptics" class="toggle-btn" type="button" role="switch" aria-checked="true">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+        </div>
+        <p class="settings-tip" id="ytAudioNotice" hidden>Audio is muted by YouTube settings.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/yt-sdk.js"></script>
+  <script src="js/skins.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
